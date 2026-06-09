@@ -1,0 +1,245 @@
+---
+title: "Test triangulaire"
+author: "Marchand Jean-Louis"
+date: "24/04/2025"
+output: 
+  xaringan::moon_reader:
+    css: ["xaringan-themer.css","my_own.css"]
+    lib_dir: libs
+    nature:
+      titleSlideClass: ["left", "bottom"]
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+header-includes:
+- \usepackage{booktabs}
+- \usepackage{longtable}
+- \usepackage{array}
+- \usepackage{multirow}
+- \usepackage{wrapfig}
+- \usepackage{float}
+- \usepackage{colortbl}
+- \usepackage{pdflscape}
+- \usepackage{tabu}
+- \usepackage{threeparttable}
+- \usepackage{pgf,tikz,tikzsymbols}
+- \usetikzlibrary{arrows}
+- \usepackage{pgfplots,filecontents}
+- \usetikzlibrary{calc}
+- \usetikzlibrary{patterns}
+- \usepackage{booktabs}
+
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+library(tidyverse)
+library(plotly)
+library(latex2exp)
+library(forecast)
+library(patchwork)
+library(kableExtra)
+library(htmltools)
+library(RefManageR)
+library(knitr)
+```
+
+```{r xaringan-themer, include=FALSE, warning=FALSE, eval=TRUE}
+library(xaringanthemer)
+style_mono_light(base_color = "#f8ac00")
+options(htmltools.preserve.raw = FALSE)
+```
+
+class: inverse, middle, center
+#  Contexte et motivations
+---
+## Mieux connaître son produit
+- se placer vis-à-vis 
+  + de la concurrence 
+  + de ses propres gammes
+- vérifier que le produit respecte les objectifs
+  + rapport qualité/prix
+  + réponse à la demande
+
+<div style="text-align: center;">
+  <img src="186790364_l_normal_none.png" width="90%"/>
+  © <a href='https://www.123rf.com/free-images/'>123RF Free Images</a>
+</div>
+
+
+---
+
+# Test triangulaire
+- apporter une réponse à la question : 
+.center[**comment savoir si les consommateurs sont en mesure de distinguer deux produits donnés ?**]
+
+- faire déguster deux échantillons ?
+- faire déguster trois échantillons ? quels enjeux ?
+  + contrainte principale : le protocole des dégustations doit assurer au mieux les hypothèses formulées lors de l'analyse des résultats
+  + foire aux idées : **A VOUS !!!**
+
+<div style="text-align: center;">
+  <img src="189254007_l_normal_none.jpg" width="25%"/>
+  <img src="189254007_l_normal_none.jpg" width="25%"/>
+  <img src="189254007_l_normal_none.jpg" width="25%"/>
+</div>
+
+© <a href='https://fr.123rf.com/profile_captainvector'>captainvector</a>, <a href='https://www.123rf.com/free-images/'>123RF Free Images</a>
+---
+
+## Déroulement des dégustations
+
+- une personne par box
+- trois verres numérotés à déguster en cherchant à savoir lequel des échantillons est différent des deux autres
+- retenir le numéro du verre qui vous semble différent des deux autres
+
+---
+class: inverse, middle, center
+# Premières impressions ?
+
+---
+
+# Analyse statistique 
+
+- confronter deux visions et choisir la plus vraisemblable
+  + hypothèse de référence $H_0$ (**nulle**) : **vous avez tous désigné un échantillon  au hasard**
+  + 2nde hypothèse $H_1$ (**alternative**) : **certains d'entre vous ont réussi à distinguer réellement l'échantillon différent des deux autres**
+- en gros, raisonnement par l'absurde
+  + rejet de l'hypothèse de référence si elle ne semble pas raisonnable au vu des dégustations réalisées
+- méthode imparfaite
+  + jamais sûre à 100%
+  + impossible de savoir qui a su distinguer réellement
+
+
+---
+
+## Comportement aléatoire du nombre de bonnes réponses
+
+- les goûteurs se répartissent en trois groupes d'intérêt
+  + les **vraies bonnes réponses** -> les experts 
+  + les **fausses bonnes réponses** -> les chanceux
+  + les **mauvaises réponses** -> les malchanceux
+- les fausses bonnes et mauvaises réponses sont les seules dues au hasard
+    + sous l'hypothèse nulles, toutes les réponses donc dues au hasard
+    + modèle usuel correspondant : la **loi binomiale**
+---
+
+## La loi binomiale
+
+- loi d'une variable aléatoire $N$ qui compte le nombre de **succès** sur un nombre fixe **n** de tentatives **indépendantes**, où la probabilité de gagner sur une tentative est **toujours p**, on note $\mathcal B(n,p)$
+- la variable aléatoire $N$ peut prendre toute valeur entière de 0 (que des échecs) jusqu'à $n$ (que des succès) 
+- par exemple, considérons $n=4$ et $p=\tfrac13$ :
+
+```{r}
+
+a <-
+  structure(list(
+    v = c('\\(\\mathbb P(N=0)=( \\frac 23)^4\\)', '\\(\\mathbb P(N=1)=4\\times ( \\frac13)( \\frac23)^3\\)', '\\(\\mathbb P(N=2)=6\\times ( \\frac13)^2(\\frac23)^2\\)'), 
+    vv = c('\\(\\mathbb P(N=3)=4\\times ( \\frac13)^3( \\frac23)\\)', '\\(\\mathbb P(N=4)= ( \\frac13)^4\\)', "")),
+  class = "data.frame",
+  row.names = c(NA,
+                3L))
+
+colnames(a) <- c("Probabilités", "")
+```
+
+```{r}
+kable(a, booktabs = T, escape = FALSE) %>% 
+  kable_material() 
+
+``` 
+
+---
+## Loi binomiale, $p= \tfrac13$ et différents $n$ 
+
+```{r, warning=FALSE, fig.align='center', out.width = '800px', out.height= '300px', echo=FALSE, eval=TRUE}
+n <- 4:25
+ln <- length(n)
+x <- 0:ln
+lx <- length(x)
+p <- 1/3
+binomdst <- function(x,n){
+  f=dbinom(x,n,p)
+  return(f)
+}
+z <- outer(x,n,binomdst)
+z <- matrix(z, ncol=1)
+nn <- paste0("n = ", n)
+nn <- factor(nn, levels = nn)
+df <- data.frame( x = x, n = rep(nn, each = lx), z = z)
+binomgf <- df %>% 
+  plot_ly(x = ~x, y = ~z, hoverinfo = "text", showlegend = FALSE)  %>% 
+  layout(yaxis = list(title = "Probabilité"))
+binomgf <- binomgf %>% 
+  add_bars(frame = ~n) %>%
+  animation_opts(1000, easing = "elastic", redraw = FALSE) %>%
+  animation_button(
+    x = 1, xanchor = "right", y = 0, yanchor = "bottom"
+  ) %>%
+  animation_slider(
+    currentvalue = list(prefix = "paramètre ", font = list(color="orange"))
+  )
+binomgf
+```
+
+
+---
+
+## Comment alors traiter les résultats ?
+
+- si on note $n_g$ le nombre de goûteurs,  alors si l'hypothèse de référence est vraie, le nombre de bonnes réponses $N_b$ suit en théorie une loi binomiale $\mathcal B(n_g\,,\tfrac13)$
+- comment décider si le nombre de bonnes réponses sur notre dégustation $n_b$ est vraisemblable ou non au vu de cette situation de référence ? 
+  + trop grand ?
+  + raisonnable ?
+- décider une valeur critique 
+  + valeur qui sépare les valeurs raisonnables des valeurs trop grandes
+  + toute valeur critique reste probable même si $H_0$ est vraie
+  + choix de la valeur critique $v_c$ suivant $\mathbb P(N_b> v_c)=5\%$
+
+---
+## Probabilités de dépassement
+
+```{r, warning=FALSE, fig.align='center', out.width = '800px', out.height= '300px', echo=FALSE, eval=TRUE}
+n <- 4:25
+ln <- length(n)
+x <- 0:ln
+lx <- length(x)
+p <- 1/3
+binomfdr <- function(x,n){
+  f=pbinom(x,n,p, lower.tail = F)
+  return(f)
+}
+z <- outer(x,n,binomfdr)
+z <- matrix(z, ncol=1)
+nn <- paste0("n = ", n)
+nn <- factor(nn, levels = nn)
+df <- data.frame( x = x, n = rep(nn, each = lx), z = z, alpha = .05)
+binomgF <- df %>% 
+  plot_ly(x = ~x, y = ~z, hoverinfo = "text", showlegend = FALSE)  %>% 
+  layout(yaxis = list(title = "Probabilité")) 
+binomgF <- binomgF %>% 
+  add_bars(frame = ~n) %>%
+  add_trace (x = ~x, y = ~alpha, type = "scatter", mode = "lines", frame = ~n)  %>%
+  animation_opts(1000, easing = "elastic", redraw = FALSE) %>%
+  animation_button(
+    x = 1, xanchor = "right", y = 0, yanchor = "bottom"
+  ) %>%
+  animation_slider(
+    currentvalue = list(prefix = "paramètre ", font = list(color="orange"))
+  )
+binomgF
+```
+
+---
+
+## Conclusions
+
+- bien penser son protocole, la qualité de l'analyse se travaille bien avant l'expérience
+- si on dépasse la valeur critique on rejette l'hypothèse que tous les goûteurs ont choisi au hasard
+- le cas échéant, si on note $m$ le nombre de mauvaises réponses le nombre de bonnes réponses estimé par  
+$$n_b - \frac m2$$
+
+```{r use-logo, echo=FALSE}
+xaringanExtra::use_logo("logo.png", exclude_class = c("title-slide", "inverse", "hide_logo"))
+```
+
